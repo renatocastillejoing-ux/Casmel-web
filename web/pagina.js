@@ -23,7 +23,11 @@ function alBajar() {
     // detrás de la sección de obras, que tapa la pantalla, la cámara vuelve al edificio para el cierre
     const p = alFinal ? TRAMOS.intro + 30 * (1 - rampa(fin, -0.7, 0.3)) : q < 0 ? TRAMOS.intro + (y / servicios.offsetTop) * (TRAMOS.oficio - TRAMOS.intro) : TRAMOS.oficio + q * TRAMOS.porOficio
     if (alFinal !== enCierre) { enCierre = alFinal; cinta.saltar(p) } else cinta.ir(p)
-  } else if (calma) escena.dataset.vista = y > h * 0.7 && !alFinal ? 'oficio' : 'portada'
+  } else if (calma) {
+    // un cuadro fijo por oficio, ya terminado
+    const i = y > h * 0.7 && !alFinal ? Math.round((TRAMOS.oficio + (Math.min(6, Math.max(0, Math.floor(q))) + 0.65) * TRAMOS.porOficio) / 8) * 8 : TRAMOS.intro
+    if (escena.dataset.cuadro !== i + '' + vertical()) { escena.dataset.cuadro = i + '' + vertical(); escena.style.backgroundImage = `url(cuadros/${vertical() ? 'v' : 'h'}/${String(i).padStart(4, '0')}.webp)` }
+  }
   alAvanzar(Math.min(6.999, Math.max(0, q)))
   flota.classList.toggle('si', y > h * 0.8 && fin < 0.25)
 }

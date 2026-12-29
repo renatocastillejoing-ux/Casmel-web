@@ -30,7 +30,7 @@ h2 em{color:#6f6c66}
 .escena.viva canvas{opacity:1;transition:opacity .9s}
 .escena::before,.escena::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none}
 .escena::before{opacity:calc(1 - var(--c,0));background:linear-gradient(180deg,rgb(12 13 18/.5),transparent 18%),linear-gradient(0deg,rgb(12 11 12/.9),rgb(12 11 12/.55) 24%,transparent 48%)}
-.escena::after{opacity:var(--c,0);background:linear-gradient(0deg,rgb(20 17 14/.95),rgb(20 17 14/.82) 24%,transparent 46%),linear-gradient(rgb(20 22 26/.62),transparent 24%)}
+.escena::after{opacity:var(--c,0);background:linear-gradient(0deg,rgb(20 17 14/.95),rgb(20 17 14/.8) 22%,transparent 37%),linear-gradient(rgb(20 22 26/.6),transparent 19%)}
 .portada-pie,.portada .menu,.portada .pausa{opacity:calc(1 - var(--s,0)*1.9)}
 .menu{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px var(--m)}
 .marca img{height:58px;width:auto}
@@ -152,7 +152,7 @@ footer a{color:#fff;font-weight:600;text-decoration:none}
   .lista [aria-selected=true]{border-color:var(--naranja)}
   .detalle{display:block;min-height:8.6em;margin:14px 0 0}
   .detalle h3{display:none}
-  .detalle ul{grid-template-columns:1fr;gap:8px;padding-right:64px}
+  .detalle ul{grid-template-columns:1fr;gap:8px;padding-right:76px}
   .obras{padding-block:32px}
   .filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--m)*-1);padding-inline:var(--m);max-width:100vw}
   .muro{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:10px}
@@ -178,5 +178,4 @@ footer a{color:#fff;font-weight:600;text-decoration:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-.escena[data-vista=oficio]{background-image:url(img/oficio-h.jpg)}
-@media (max-aspect-ratio:21/20){.escena[data-vista=oficio]{background-image:url(img/oficio-v.jpg)}}
+@media (max-width:860px){.escena::after{background:linear-gradient(0deg,rgb(20 17 14/.96),rgb(20 17 14/.84) 27%,transparent 42%),linear-gradient(rgb(20 22 26/.6),transparent 16%)}}

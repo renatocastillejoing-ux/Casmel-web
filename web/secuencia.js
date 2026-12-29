@@ -28,7 +28,7 @@ export function crearSecuencia(lienzo, { base, tramos, alListo, salto = 1, desde
     if (a < 0) return dib(b, 1)
     dib(a, 1)
     // mezcla con el siguiente solo si es contiguo: así el paso se ve continuo y no aparece doble imagen
-    if (b > a && b - a <= 8) { const f = (p - a) / (b - a); if (f > 0.02) dib(b, Math.min(1, f)) }
+    if (b > a && b - a > 2) { if (p - a > (b - a) / 2) dib(b, 1) } else if (b > a) { const f = (p - a) / (b - a); if (f > 0.02) dib(b, Math.min(1, f)) }
     g.globalAlpha = 1
   }
   function cuadro(t) {
@@ -50,8 +50,9 @@ export function crearSecuencia(lienzo, { base, tramos, alListo, salto = 1, desde
   addEventListener('resize', medir, op); medir(); surtir()
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; antes = performance.now(); andar() }, op)
   return {
-    ir(p) { meta = Math.max(tramos.intro, Math.min(n - 1, p)); if (intro && parada && meta > tramos.intro) { intro = false } andar() },
-    saltar(p) { meta = pos = Math.max(0, Math.min(n - 1, p)); intro = false; foco = pos; surtir(); andar() },
+    ir(p) { meta = Math.max(tramos.intro, Math.min(n - 1, Math.round(p / salto) * salto)); // al detenerse queda un cuadro entero y nítido
+      if (intro && parada && meta > tramos.intro) { intro = false } andar() },
+    saltar(p) { meta = pos = Math.max(0, Math.min(n - 1, Math.round(p / salto) * salto)); intro = false; foco = pos; surtir(); andar() },
     cerrar() { mando.abort(); cancelAnimationFrame(pide); visible = false; for (let i = 0; i < n; i++) pedidos.add(i) },
     pausar(v) { parada = v; antes = performance.now(); andar() },
     estado: () => ({ pos, meta, intro, lista, cargados: img.filter(Boolean).length, n }),

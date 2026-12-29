@@ -13,7 +13,6 @@ for d in 'hv':
     with ThreadPoolExecutor(3) as p: n = sum(p.map(uno, [(d, f) for f in fs]))
     c = os.path.join(W, 'cuadros', d); print(d, n, 'nuevos,', len(os.listdir(c)), 'en total,', round(sum(os.path.getsize(os.path.join(c, f)) for f in os.listdir(c)) / 1e6, 1), 'MB')
     # imágenes fijas: arranque, compartir y movimiento reducido
-    for i, n in ((0, 'inicio'), (143, 'portada'), (270, 'oficio')):
+    for i, n in ((0, 'inicio'), (143, 'portada')):
         s = os.path.join(A, 'salida', d, f'{i:04d}.jpg')
-        if not os.path.exists(s) and i == 270: s = os.path.join(A, 'salida', d, '0272.jpg')
         if os.path.exists(s): Image.open(s).save(os.path.join(W, 'img', f'{n}-{d}.jpg'), quality=80, progressive=True, optimize=True)
