@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild corte.js portada.js --bundle --splitting --minify --format=esm --outdir=../web/js --entry-names=[name] --chunk-names=tres-[hash]",
+    "exportar": "esbuild exportar.js --bundle --format=esm --outfile=exportar/exportar.js && node exportar.mjs",
     "ver": "node servir.mjs"
   },
   "dependencies": {

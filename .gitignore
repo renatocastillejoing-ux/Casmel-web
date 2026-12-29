@@ -6,3 +6,7 @@ node_modules/
 # Renders intermedios de Blender
 /blender/salida/
 *.blend1
+# Se regenera con npm run exportar
+/blender/datos/*.glb
+/web-fuente/exportar/exportar.js
+__pycache__/

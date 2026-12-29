@@ -67,7 +67,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   const varios = (g, m, l, sombra = true) => { const o = new InstancedMesh(g, m, l.length), q = new Quaternion(); l.forEach(([p, e, a, ej = EJE], i) => o.setMatrixAt(i, new Matrix4().compose(p, q.setFromAxisAngle(ej, a), typeof e === 'number' ? v(e, e, e) : e))); o.castShadow = sombra; o.receiveShadow = true; o.frustumCulled = false; esc.add(o); return o }
   // Se construye por niveles: un corte horizontal que sube (o baja). ruidoso: borde irregular, para la demolición
   function nivel(m, u, ruidoso = 0, abajo = false) {
-    m = m.clone()
+    m = m.clone(); m.name += '|' + u.k + (ruidoso ? 'r' : '')
     m.onBeforeCompile = (s) => {
       s.uniforms.uNivel = u
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMun;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wM=vec4(position,1.);\n#ifdef USE_INSTANCING\nwM=instanceMatrix*wM;\n#endif\nvMun=(modelMatrix*wM).xyz;')
@@ -186,7 +186,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   const gL = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(6), 3)), visual = new Line(gL, new LineBasicMaterial({ color: 0xff5a10, transparent: true })); visual.frustumCulled = false; esc.add(visual)
 
   // ========== 2 · Demolición: edificio de tres pisos que baja con borde quebrado
-  const uD = { value: 20 }, X2 = 24
+  const uD = { k: 'D', value: 20 }, X2 = 24
   {
     const la = [], co = [], z0 = -7, z1 = -16, x0 = X2 - 8, x1 = X2 + 4
     for (let f = 0; f < 3; f++) {
@@ -196,7 +196,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
       for (const x of [x0, x1]) la.push(caja(0.2, 2.88, 8.6, x, y + 1.44, -11.5)); la.push(caja(0.15, 2.88, 8.6, x0 + 4, y + 1.44, -11.5))
     }
     pieza(la, nivel(M.ladrillo, uD, 0.75)); pieza(co, nivel(M.concreto, uD, 0.5))
-    const ba = []; for (const x of [x0, x0 + 4, x0 + 8, x1]) for (const z of [z0, z1]) for (const [a, b] of [[-0.1, -0.1], [0.1, 0.1], [0.1, -0.1]]) ba.push(tubo(v(x + a, 0, z + b), v(x + a, 9.6, z + b), 0.016, 0.016, 5)); pieza(ba, nivel(M.oxido, { get value() { return uD.value + 0.9 } }, 0.5))
+    const ba = []; for (const x of [x0, x0 + 4, x0 + 8, x1]) for (const z of [z0, z1]) for (const [a, b] of [[-0.1, -0.1], [0.1, 0.1], [0.1, -0.1]]) ba.push(tubo(v(x + a, 0, z + b), v(x + a, 9.6, z + b), 0.016, 0.016, 5)); pieza(ba, nivel(M.oxido, { k: 'B', get value() { return uD.value + 0.9 } }, 0.5))
   }
   const roca = new IcosahedronGeometry(0.5, 1), pr = roca.attributes.position; for (let i = 0; i < pr.count; i++) { const k = 0.72 + 0.5 * fbm(pr.getX(i) + 3, pr.getY(i) * 0.9 + pr.getZ(i) + 3, 7, 2, 5); pr.setXYZ(i, pr.getX(i) * k * 1.3, pr.getY(i) * k * 0.8, pr.getZ(i) * k) } roca.computeVertexNormals(); const gRoca = G(roca)
   const cascote = [M.ladrillo, M.concreto].map((m) => { const l = []; for (let i = 0; i < 230; i++) { const a = az(0, 6.283), d = az() ** 0.7, x = X2 - 1 + Math.cos(a) * d * 7.6, z = -7.5 + Math.sin(a) * d * 4.4; l.push([v(x, (1 - d) * 1.7 * az(0.3, 1), z), v(az(0.25, 1.1), az(0.25, 0.8), az(0.25, 0.9)), az(0, 6), v(az(-1, 1), az(-1, 1), az(-1, 1)).normalize()]) } return varios(gRoca, m, l) })
@@ -207,7 +207,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   ex.raiz.position.set(46.2, 0, -7.4); vo.g.position.set(52.4, 0, -10.4); vo.g.rotation.y = -0.12
 
   // ========== 4 · Talud: concreto proyectado que baja, anclajes que entran al cerro
-  const uT = { value: 20 }, dT = v(TALUD, ALTURA, 0).normalize(), nT = v(-dT.y, dT.x, 0)
+  const uT = { k: 'T', value: 20 }, dT = v(TALUD, ALTURA, 0).normalize(), nT = v(-dT.y, dT.x, 0)
   {
     const L = Math.hypot(TALUD, ALTURA), g = new PlaneGeometry(42, L, 90, 24), p = g.attributes.position, q = []
     for (let i = 0; i < p.count; i++) { const z = p.getX(i) - 21, s = p.getY(i) + L / 2, b = 0.14 + 0.09 * fbm(z / 12 + 9, s / 12 + 9, 14, 3, 6); q.push(PIE + dT.x * s + nT.x * b, dT.y * s + nT.y * b, z) }
@@ -225,7 +225,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   }
 
   // ========== 5 · Edificación: zapatas a la vista en el corte, pórticos, losas y muros
-  const uE = { value: 0 }, X5 = 97, PISO = 3.1
+  const uE = { k: 'E', value: 0 }, X5 = 97, PISO = 3.1
   {
     const co = [], la = [], ac = [], pu = [], mE = nivel(M.concreto, uE), xsC = [-7.5, -2.5, 2.5, 7.5], zsC = [-0.18, -6, -11.5]
     for (const x of xsC) for (const z of zsC) {
@@ -239,7 +239,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
     for (let n = 0; n < 3; n++) for (const x of [-7.5, 7.5]) la.push(caja(0.16, 2.55, 10.4, X5 + x, n * PISO + 1.28, -6))
     for (let x = -7; x <= 7; x += 1.4) for (let z = -1.6; z > -11; z -= 1.8) pu.push(tubo(v(X5 + x, 4 * PISO, z), v(X5 + x, 5 * PISO - 0.2, z), 0.035, 0.035, 6))
     for (let x = -8.2; x <= 8.3; x += 1.65) ac.push(tubo(v(X5 + x, 5 * PISO, 0.2), v(X5 + x, 5 * PISO + 1.05, 0.2), 0.025, 0.025, 6)); for (const y of [0.5, 1.02]) ac.push(tubo(v(X5 - 8.2, 5 * PISO + y, 0.2), v(X5 + 8.3, 5 * PISO + y, 0.2), 0.022, 0.022, 6))
-    pieza(co, mE); pieza(la, nivel(M.ladrillo, { get value() { return uE.value - 3.5 } })); pieza(ac, nivel(M.oxido, uE)); pieza(pu, nivel(M.naranja, uE))
+    pieza(co, mE); pieza(la, nivel(M.ladrillo, { k: 'M', get value() { return uE.value - 3.5 } })); pieza(ac, nivel(M.oxido, uE)); pieza(pu, nivel(M.naranja, uE))
     pieza([caja(15, 0.12, 11.4, X5, 0.03, -5.85)], M.concreto)
   }
   const pluma5 = new Group()
@@ -278,7 +278,7 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   for (let i = 0; i < 10; i++) pintura.push(caja(0.55, 0.015, 3, X7 - 5.4 + i * 1.2, 0.057, -13.8))
   for (const s of [-1, 1]) { bordillo.push(caja(0.24, 0.62, 149, X7 + s * 6.85, -0.08, -75), caja(1.9, 0.18, 149, X7 + s * 7.85, 0.13, -75)) }
   pieza([-1, 1].map((s) => caja(1.95, 1.04, 149.6, X7 + s * 7.85, -0.5, -74.85)), pbr('tierra', { color: 0xc9b49a }))
-  const uV = { value: -150 }, porZ = (m) => { m = nivel(m, uV); const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('vMun.y>uNivel+bq', 'vMun.z>uNivel') }; m.customProgramCacheKey = () => 'z'; return m }
+  const uV = { k: 'V', value: -150 }, porZ = (m) => { m = nivel(m, uV); const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('vMun.y>uNivel+bq', 'vMun.z>uNivel') }; m.customProgramCacheKey = () => 'z'; return m }
   pieza(pintura, porZ(M.blanco), esc, false); pieza(bordillo, porZ(M.concreto))
   const rodillo = new Group()
   pieza([new CylinderGeometry(0.72, 0.72, 2, 36).rotateZ(Math.PI / 2).translate(0, 0.72, 1.6), new CylinderGeometry(0.72, 0.72, 2, 36).rotateZ(Math.PI / 2).translate(0, 0.72, -1.6)], M.cromo, rodillo)
@@ -366,7 +366,9 @@ export function crearCorte(lienzo, { calma = false } = {}) {
   document.addEventListener('visibilitychange', pedir)
   new ResizeObserver(pedir).observe(lienzo)
   dibujar()
+  curvas.name = 'curvas'; visual.name = 'visual'; suelo.name = 'suelo'; cara.name = 'cara'; exD.raiz.name = 'exD'; ex.raiz.name = 'ex'; vo.g.name = 'vo'; rodillo.name = 'rodillo'; pluma5.name = 'pluma5'
   return {
+    interno: { esc, cam, avance, poner, mirar, uD, uT, uE, uV, VISTAS, ver: (n) => { q = n; situar() }, vista: () => vista, moviles: { exD, ex, vo, anclas, porticos, correas, techo, capas, rodillo, pluma5, cascote } },
     recorrer(n) { meta = calma && n >= 0 && n < 7 ? Math.floor(n) + 0.7 : n; if (calma) pedir() },
     activa(v) { if (visible !== v) { visible = v; if (v) q = Math.abs(meta - q) > 1.5 ? meta : q; pedir() } },
     pausar(v) { quieta = v },

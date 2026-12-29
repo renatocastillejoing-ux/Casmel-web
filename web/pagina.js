@@ -4,54 +4,43 @@ const TEL = '51960642013'
 const wa = (t) => `https://wa.me/${TEL}?text=${encodeURIComponent(t)}`
 document.querySelectorAll('[data-wa]').forEach((a) => { a.href = wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener' })
 
-/* ---------- Una sola escena en tiempo real: portada, terreno y regreso. El scroll mueve la cámara.
-   Sin WebGL o con movimiento reducido quedan imágenes fijas o cuadros quietos */
+/* ---------- Un solo recorrido renderizado en Blender: el edificio se construye, la cámara se aleja y recorre los siete oficios.
+   El scroll elige el cuadro. Con movimiento reducido quedan imágenes fijas */
 const pausa = $('#pausa'), escena = $('#escena'), portada = $('#inicio'), servicios = $('#servicios'), cierre = $('#cotizar'), flota = $('#flota')
-let cine = null, corte = null, quieta = false, pide = 0
-const foto = (n, c = '') => { const i = new Image(); i.alt = ''; i.className = c; i.src = `img/${n}-${innerWidth / innerHeight < 1.05 ? 'v' : 'h'}.jpg`; escena.prepend(i) }
+const TRAMOS = { total: 401, intro: 143, oficio: 192, porOficio: 26, fps: 15 }
+let cinta = null, quieta = false, pide = 0, enCierre = false
+const vertical = () => innerWidth / innerHeight < 1.05
 const rampa = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u) }
 const PASO = () => (servicios.offsetHeight - innerHeight) / 7
 function alBajar() {
   pide = 0
   const y = scrollY, h = innerHeight, q = (y - servicios.offsetTop) / PASO(), fin = 1 - cierre.getBoundingClientRect().top / h
-  // c: cuánto se ve el terreno. Entra al dejar la portada y sale al llegar al cierre
-  const sale = rampa(fin, -0.62, -0.3), c = y < h * 1.2 ? rampa(y / h, 0.62, 0.95) : 1 - sale
-  escena.style.setProperty('--c', (corte || calma ? c : 0).toFixed(3))
+  const alFinal = q > 7.9, c = alFinal ? 0 : rampa(y / h, 0.55, 0.95)
+  escena.style.setProperty('--c', c.toFixed(3))
   portada.style.setProperty('--s', Math.min(1, y / h).toFixed(3))
   servicios.style.setProperty('--f', (1 - rampa(q, 7.02, 7.4)).toFixed(3))
-  cine?.bajar(y < h * 1.2 ? y / (h * 0.95) : 1 - rampa(fin, -0.55, 0.35))
-  cine?.activa(!corte || c < 1)
-  if (corte) {
-    corte.activa(c > 0)
-    corte.recorrer(q < 0 ? Math.max(-1, (y / h - 1) / 0.38) : Math.min(8.5, q))
-  }
+  if (cinta) {
+    // detrás de la sección de obras, que tapa la pantalla, la cámara vuelve al edificio para el cierre
+    const p = alFinal ? TRAMOS.intro + 30 * (1 - rampa(fin, -0.7, 0.3)) : q < 0 ? TRAMOS.intro + (y / servicios.offsetTop) * (TRAMOS.oficio - TRAMOS.intro) : TRAMOS.oficio + q * TRAMOS.porOficio
+    if (alFinal !== enCierre) { enCierre = alFinal; cinta.saltar(p) } else cinta.ir(p)
+  } else if (calma) escena.dataset.vista = y > h * 0.7 && !alFinal ? 'oficio' : 'portada'
   alAvanzar(Math.min(6.999, Math.max(0, q)))
   flota.classList.toggle('si', y > h * 0.8 && fin < 0.25)
 }
 const mover = () => { pide ||= requestAnimationFrame(alBajar) }
 
-async function escenas() {
-  if (calma) foto('portada')
-  else {
-    const { crearPortada } = await import('./js/portada.js')
-    cine = window.casmelPortada = crearPortada($('#cine'), { alListo: () => { escena.classList.add('viva'); pausa.hidden = false } })
-    cine.empezar()
-    pausa.addEventListener('click', () => {
-      quieta = !quieta
-      cine.pausar(quieta); corte?.pausar(quieta)
-      pausa.setAttribute('aria-pressed', quieta)
-      $('span', pausa).textContent = quieta ? 'Seguir animación' : 'Pausar animación'
-      $('use', pausa).setAttribute('href', quieta ? '#i-play' : '#i-pausa')
-    })
-    if (matchMedia('(hover: hover)').matches) portada.addEventListener('pointermove', (e) => cine.cursor((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1))
-    // el terreno se prepara cuando el edificio ya está armado, o apenas alguien empieza a bajar
-    await new Promise((ok) => { setTimeout(ok, 10500); if (scrollY > 40) ok(); addEventListener('scroll', ok, { once: true, passive: true }) })
-  }
-  const { crearCorte } = await import('./js/corte.js')
-  corte = window.casmel = crearCorte($('#lienzo'), { calma })
-  mover()
-}
-escenas().catch((err) => { console.warn('Sin escena 3D: quedan las imágenes fijas.', err); if (!cine) foto('portada'); if (!corte) { foto('corte', 'foto-corte'); escena.append($('.foto-corte')); corte = { activa() {}, recorrer() {}, pausar() {} } } mover() })
+if (!calma) import('./secuencia.js').then(({ crearSecuencia }) => {
+  let modo = vertical()
+  const crear = () => crearSecuencia($('#cine'), { base: `cuadros/${modo ? 'v' : 'h'}`, tramos: TRAMOS, salto: modo || navigator.connection?.saveData ? 2 : 1, desde: scrollY > innerHeight * 0.5, alListo: () => { escena.classList.add('viva'); pausa.hidden = false } })
+  cinta = window.casmel = crear(); mover()
+  addEventListener('resize', () => { if (vertical() !== modo) { modo = vertical(); cinta.cerrar(); cinta = window.casmel = crear(); cinta.pausar(quieta); mover() } })
+  pausa.addEventListener('click', () => {
+    quieta = !quieta; cinta.pausar(quieta)
+    pausa.setAttribute('aria-pressed', quieta)
+    $('span', pausa).textContent = quieta ? 'Seguir animación' : 'Pausar animación'
+    $('use', pausa).setAttribute('href', quieta ? '#i-play' : '#i-pausa')
+  })
+}).catch((err) => console.warn('Sin secuencia: quedan las imágenes fijas.', err))
 addEventListener('scroll', mover, { passive: true })
 addEventListener('resize', mover)
 

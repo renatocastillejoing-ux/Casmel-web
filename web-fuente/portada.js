@@ -178,6 +178,7 @@ export function crearPortada(lienzo, { alListo = () => {} } = {}) {
   const corteE = new Plane(v(0, -1, 0), 0), corteP = new Plane(v(0, -1, 0), 0), uE = { value: 0 }, uP = { value: 0 }
   // Deja una línea fina de luz en el nivel que se está construyendo
   function cortado(m, plano, u, fuerza) {
+    m.name += plano === corteE ? '|E' : plano === corteP ? '|P' : '|L'
     m.clippingPlanes = [plano]; m.clipShadows = true
     m.onBeforeCompile = (s) => {
       s.uniforms.uCorte = u
@@ -351,7 +352,7 @@ export function crearPortada(lienzo, { alListo = () => {} } = {}) {
     for (let i = 0; i < 900; i++) { a.fillStyle = `rgba(${az() < 0.5 ? '70,62,54' : '230,226,218'},${az(0.02, 0.07)})`; a.fillRect(az(-40, 512), az(-40, 512), az(4, 80), az(10, 120)) }
     for (let j = 0; j < 4; j++) { a.fillStyle = 'rgba(60,55,50,.35)'; a.fillRect(0, j * 128, 512, 4); for (let i = 0; i < 4; i++) { if (az() < 0.14) continue; const x = i * 128 + 34 + az(-6, 6), w = az(42, 66), y = j * 128 + 34; a.fillStyle = '#6b655d'; a.fillRect(x - 4, y - 4, w + 8, 70); a.fillStyle = `rgb(${az(26, 46)},${az(32, 50)},${az(42, 60)})`; a.fillRect(x, y, w, 62); a.fillStyle = '#8d877e'; a.fillRect(x + w / 2 - 1.5, y, 3, 62); if (az() < 0.16) { b.fillStyle = '#b98a55'; b.fillRect(x, y, w / 2 - 2, 62) } } }
     const tx = (k) => { const t = new CanvasTexture(k); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1 / 13, 1 / 12); t.anisotropy = 4; return t }
-    mBarrio = new MeshStandardMaterial({ map: tx(fach), emissiveMap: tx(luzC), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9, vertexColors: true })
+    mBarrio = new MeshStandardMaterial({ map: tx(fach), emissiveMap: tx(luzC), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9, vertexColors: true, name: 'barrio' })
     const cas = [], TONO = [0xffffff, 0xd8c6ae, 0xc49a7c, 0xe6ddcf, 0xb7bab8, 0xd9b08c]
     for (let f = 0; f < 5; f++) for (let x = -330 - f * 40; x < 330 + f * 40;) { const w = az(9, 19), h = Math.round(az(2, 6.4)) * 3 + 0.6, z = -74 - f * 26 + az(-4, 4), d = az(9, 16); if (az() > 0.1) { const g = G(new BoxGeometry(w, h, d).translate(x + w / 2, h / 2, z)); cas.push(pinta2(g, TONO[Math.floor(az(0, 6))])); if (az() < 0.5) cas.push(pinta2(G(new BoxGeometry(w * 0.4, 2.6, d * 0.4).translate(x + w * 0.35, h + 1.3, z - 1)), 0xcfc8bd)) } x += w + az(0.2, 3.5) }
     agrega(cas, mBarrio, false)
@@ -464,6 +465,7 @@ export function crearPortada(lienzo, { alListo = () => {} } = {}) {
   new ResizeObserver(() => { if (quieta) { medir(); poner(t); comp.render() } }).observe(lienzo.parentElement)
   medir()
   return {
+    interno: { esc, cam, poner, tri, cuerda, uE, uP, uL, uLuz, uDia, g1, g2, r, medir },
     empezar: pedir,
     pausar(q) { quieta = q; pedir() },
     cursor(x, y) { px = x; py = y },

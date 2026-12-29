@@ -95,7 +95,7 @@ export function fabrica(chico) {
   return (nombre, extra = {}) => {
     const [a, b, h, fn, clamp, x] = RECETA[nombre], k = x || 1
     const m = (hechos[nombre] ??= mapas(n * k, a, b, h, fn, clamp, n))
-    return new MeshStandardMaterial({ ...m, roughness: 1, normalScale: new Vector2(1, 1), ...extra })
+    return new MeshStandardMaterial({ name: nombre, ...m, roughness: 1, normalScale: new Vector2(1, 1), ...extra })
   }
 }
 
