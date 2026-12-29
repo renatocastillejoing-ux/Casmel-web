@@ -1,0 +1,8 @@
+node_modules/
+# Material del cliente: no se publica (este repositorio es público)
+*.pdf
+/*.mp4
+/referencias-cliente/
+# Renders intermedios de Blender
+/blender/salida/
+*.blend1

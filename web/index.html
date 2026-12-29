@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CASMEL SAC · Constructora de mercados y galerías en Lima y provincias</title>
+<meta name="description" content="Constructora peruana desde 2003. Topografía, demolición, movimiento de tierras, taludes, edificaciones, estructuras metálicas y obras viales. Cotiza por WhatsApp.">
+<!-- Muestra: quitar noindex y añadir canonical y og:url al publicar con el dominio definitivo -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121214">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CASMEL SAC · De terreno vacío a mercado abierto">
+<meta property="og:description" content="Constructora de mercados y galerías comerciales desde 2003.">
+<meta property="og:image" content="img/portada-h.jpg">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/portada.js">
+<link rel="stylesheet" href="estilos.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"GeneralContractor","name":"CASMEL SAC","legalName":"CASMEL SAC","slogan":"Promueve, proyecta, construye","taxID":"20513646195","foundingDate":"2003","telephone":"+51960642013","address":{"@type":"PostalAddress","streetAddress":"Urb. Santa María Mz G2 Lote 05","addressLocality":"Carabayllo","addressRegion":"Lima","addressCountry":"PE"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"},"areaServed":"PE"}
+</script>
+</head>
+<body>
+<div class="escena" id="escena" aria-hidden="true"><canvas id="cine"></canvas><canvas id="lienzo"></canvas></div>
+<a class="salto" href="#servicios">Ir al contenido</a>
+
+<header class="portada" id="inicio">
+  <nav class="menu" aria-label="Principal">
+    <a href="#inicio" class="marca"><img src="img/logo-claro.svg" alt="CASMEL SAC, promueve, proyecta, construye" width="109" height="64"></a>
+    <div class="enlaces"><a href="#servicios">Servicios</a><a href="#obras">Obras</a><a href="#empresa">La empresa</a></div>
+    <a class="menu-tel" href="tel:+51960642013">960 642 013</a>
+  </nav>
+  <div class="portada-pie">
+    <div class="portada-texto">
+      <p class="rubro">Constructora · Carabayllo, Lima</p>
+      <h1>De terreno vacío <em>a mercado abierto.</em></h1>
+      <p class="bajada">Estudiamos el terreno, movemos la tierra y levantamos mercados, galerías y naves en Lima y provincias.</p>
+      <a class="boton" data-wa="Hola, CASMEL. Quiero cotizar una obra." href="https://wa.me/51960642013"><svg aria-hidden="true"><use href="#i-wa"/></svg>Cotizar por WhatsApp</a>
+    </div>
+    <dl class="datos">
+      <div><dt>En obra desde</dt><dd>2003</dd></div>
+      <div><dt>Atención</dt><dd>24 horas</dd></div>
+    </dl>
+  </div>
+  <button class="pausa" id="pausa" type="button" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-pausa"/></svg><span>Pausar animación</span></button>
+</header>
+
+<main>
+<section class="servicios" id="servicios" aria-labelledby="t-servicios">
+  <div class="fijo">
+    <div class="corte-cabeza">
+      <h2 id="t-servicios">Siete oficios, <em>una sola obra.</em></h2>
+      <p>Sigue bajando y mira avanzar la obra.</p>
+    </div>
+    <div class="etapas">
+      <div class="detalle" id="detalle" role="tabpanel" tabindex="0"></div>
+      <div class="lista" role="tablist" aria-label="Oficios de una obra" id="lista"></div>
+    </div>
+  </div>
+</section>
+
+<section class="obras" id="obras" aria-labelledby="t-obras">
+  <div class="cabeza">
+    <h2 id="t-obras">Obras con <em>nombre y lugar.</em></h2>
+    <div class="filtros" role="tablist" aria-label="Tipo de obra" id="filtros"></div>
+  </div>
+  <div class="muro" id="muro" role="tabpanel" aria-labelledby="t-obras"></div>
+</section>
+
+<section class="empresa" id="empresa" aria-labelledby="t-empresa">
+  <div class="empresa-video"><video id="obra" src="obra.mp4" poster="img/obra.webp" muted loop playsinline preload="none" aria-label="Excavadora durante una demolición"></video><span>Demolición con excavadora</span></div>
+  <div class="empresa-texto">
+    <h2 id="t-empresa">Mercados y galerías, <em>desde 2003.</em></h2>
+    <p>Empezamos con edificaciones y nos especializamos en mercados de abastos y galerías comerciales. Después sumamos obras viales, taludes y estructuras metálicas.</p>
+    <p class="meta">Nuestra meta: <strong>acortar los tiempos de obra</strong> y respetar el plazo y el presupuesto con los que empezó tu proyecto.</p>
+  </div>
+</section>
+
+<section class="cierre" id="cotizar" aria-labelledby="t-cierre">
+  <div class="cierre-texto">
+    <h2 id="t-cierre">¿Ya tienes <em>el terreno?</em></h2>
+    <p>Completa tres datos. Se abre WhatsApp con tu mensaje listo para enviar.</p>
+  </div>
+  <form id="forma">
+    <label><span>Qué necesitas</span><select name="que" id="que"></select></label>
+    <label><span>Dónde queda</span><input name="donde" autocomplete="address-level2" placeholder="Distrito"></label>
+    <label><span>Área aproximada</span><input name="area" inputmode="decimal" placeholder="m²"></label>
+    <button class="boton" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Cotizar por WhatsApp</button>
+  </form>
+  <footer>
+    <img src="img/logo-claro.svg" alt="CASMEL SAC" width="95" height="56" loading="lazy">
+    <address>Urb. Santa María Mz G2 Lote 05<br>Carabayllo, Lima</address>
+    <p><a href="tel:+51960642013">960 642 013</a><br>Atención las 24 horas</p>
+    <p>RUC 20513646195<br>Partida electrónica 11554384</p>
+  </footer>
+</section>
+</main>
+
+<a class="flota" id="flota" data-wa="Hola, CASMEL. Quiero cotizar una obra." href="https://wa.me/51960642013" aria-label="Cotizar por WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a9.9 9.9 0 0 0-8.5 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 18.100a8.200 8.200 0 0 1-4.200-1.100l-.3-.2-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.100Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.200-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.200-.4.700-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.100-.7.300-.8.900-1 2-.5 3.200a11 11 0 0 0 4.300 4.100c1.600.7 2.200.8 3 .6.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.1-1.200l-.4-.2Z"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></symbol>
+</svg>
+<script type="module" src="pagina.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "casmel-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild corte.js portada.js --bundle --splitting --minify --format=esm --outdir=../web/js --entry-names=[name] --chunk-names=tres-[hash]",
+    "ver": "node servir.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
