@@ -9,7 +9,7 @@ def uno(t):
     with Image.open(s) as im: im.save(o, quality=66 if d == 'h' else 62, method=6)
     return 1
 for d in 'hv':
-    os.makedirs(os.path.join(W, 'cuadros', d), exist_ok=True); fs = sorted(f for f in os.listdir(os.path.join(A, 'salida', d)) if f.endswith('.jpg'))
+    os.makedirs(os.path.join(W, 'cuadros', d), exist_ok=True); fs = sorted(f for f in os.listdir(os.path.join(A, 'salida', d)) if f.endswith('.jpg') and int(f[:4]) <= 143)  # la web usa solo la construcción de la portada
     with ThreadPoolExecutor(3) as p: n = sum(p.map(uno, [(d, f) for f in fs]))
     c = os.path.join(W, 'cuadros', d); print(d, n, 'nuevos,', len(os.listdir(c)), 'en total,', round(sum(os.path.getsize(os.path.join(c, f)) for f in os.listdir(c)) / 1e6, 1), 'MB')
     # imágenes fijas: arranque, compartir y movimiento reducido

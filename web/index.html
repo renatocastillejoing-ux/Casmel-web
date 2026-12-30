@@ -21,10 +21,10 @@
 </script>
 </head>
 <body>
-<div class="escena" id="escena" aria-hidden="true"><canvas id="cine"></canvas></div>
 <a class="salto" href="#servicios">Ir al contenido</a>
 
 <header class="portada" id="inicio">
+  <div class="escena" id="escena" aria-hidden="true"><canvas id="cine"></canvas></div>
   <nav class="menu" aria-label="Principal">
     <a href="#inicio" class="marca"><img src="img/logo-claro.svg" alt="CASMEL SAC, promueve, proyecta, construye" width="109" height="64"></a>
     <div class="enlaces"><a href="#servicios">Servicios</a><a href="#obras">Obras</a><a href="#empresa">La empresa</a></div>
@@ -47,15 +47,17 @@
 
 <main>
 <section class="servicios" id="servicios" aria-labelledby="t-servicios">
-  <div class="fijo">
-    <div class="corte-cabeza">
-      <h2 id="t-servicios">Siete oficios, <em>una sola obra.</em></h2>
-      <p>Sigue bajando y mira avanzar la obra.</p>
+  <div class="cabeza">
+    <h2 id="t-servicios">Siete servicios, <em>una sola obra.</em></h2>
+    <p>Elige un servicio y mira cómo se ejecuta.</p>
+  </div>
+  <div class="taller">
+    <div class="visor" id="visor">
+      <img id="cuadro" src="servicios/1.jpg" alt="" width="1080" height="810">
+      <video id="faena" muted playsinline preload="none" width="1080" height="810" aria-hidden="true"></video>
+      <button class="visor-pausa" id="visor-pausa" type="button" aria-label="Pausar animación"><svg aria-hidden="true"><use href="#i-pausa"/></svg></button>
     </div>
-    <div class="etapas">
-      <div class="detalle" id="detalle" role="tabpanel" tabindex="0"></div>
-      <div class="lista" role="tablist" aria-label="Oficios de una obra" id="lista"></div>
-    </div>
+    <div class="lista" id="lista"></div>
   </div>
 </section>
 

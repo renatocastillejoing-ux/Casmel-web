@@ -1,12 +1,13 @@
 # Web de CASMEL SAC
 
-Web estática. El recorrido 3D se modela en Blender por código, se renderiza a cuadros y el scroll elige qué cuadro mostrar.
+Web estática. Las escenas 3D se modelan en Blender por código. La portada muestra la construcción del edificio; debajo, cada uno de los siete servicios tiene su propia animación.
 El estilo está en [ESTILO.md](ESTILO.md).
 
 | Carpeta | Qué es |
 |---|---|
 | `web/` | La página lista para publicar |
-| `web/cuadros/h` y `v` | Cuadros para pantalla ancha y para celular |
+| `web/cuadros/h` y `v` | Construcción de la portada, para pantalla ancha y para celular |
+| `web/servicios/` | Un video por servicio, con su imagen inicial y final |
 | `blender/` | Escena (`obra.blend`) y los programas que la arman y renderizan |
 | `web-fuente/` | Geometría base y servidor local |
 
@@ -28,14 +29,18 @@ Se necesita Blender 4.5, Git Bash y Python con Pillow. Antes indica dónde está
 ```
 cd web-fuente && npm run exportar && cd ../blender
 bash b.sh armar
-MOTOR=eevee bash b.sh render 1440 810 24 salida/prueba i9.6 c2.6
+MOTOR=eevee bash b.sh render 1440 810 24 salida/prueba i9.6
 bash todo.sh
 python convertir.py
+bash servicios.sh 1 2 3 4 5 6 7
+python servicios_video.py
 ```
 
 - `armar` rehace `obra.blend` desde `obra.py` y `maquinas.py`. Los cambios hechos a mano en el .blend se pierden al rearmar.
-- Para probar un instante: `i0` a `i9.6` es la construcción, `v0` a `v1` el alejamiento, `c0` a `c8` los oficios.
-- `todo.sh` salta los cuadros que ya existen en `blender/salida/`. Para rehacerlos hay que borrarlos. Tarda unas 3 a 4 horas en un i7-1260P con gráficos Iris Xe.
+- Para probar un instante de la portada: `i0` a `i9.6`. De un servicio: `bash s.sh 3 800 600 12 salida/prueba 0 72 143` (servicio 3, tres cuadros).
+- Cada servicio está en `blender/servicios.py`, en su propia clase: cámara, piezas y movimiento. Dura 6 segundos a 24 cuadros por segundo.
+- `servicios.sh` renderiza primero la mitad de los cuadros de todos; con eso `servicios_video.py` ya arma videos a 12 por segundo. Completo tarda unas 4 horas. No conviene lanzar dos a la vez en gráficos integrados.
+- `todo.sh` hace también el alejamiento y el recorrido anterior, que la web ya no usa. Salta los cuadros que ya existen en `blender/salida/`. Para rehacerlos hay que borrarlos. Tarda unas 3 a 4 horas en un i7-1260P con gráficos Iris Xe.
 
 ## Material del cliente
 
