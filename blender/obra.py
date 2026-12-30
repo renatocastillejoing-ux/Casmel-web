@@ -11,7 +11,7 @@ import maquinas
 EDIF = (-3.0, 400.0)                      # dónde se planta el edificio
 MOV = json.load(open(os.path.join(DATOS, 'movimientos.json')))
 SOLO_DIA = True                           # la portada no anochece (False: termina de noche con las ventanas encendidas)
-REFLEJO, BRILLO = float(os.environ.get('REFLEJO', 0.42)), float(os.environ.get('BRILLO', 0.75))   # vidrio de día: parte reflejada de frente y luz del cielo reflejado
+REFLEJO, BRILLO = float(os.environ.get('REFLEJO', 0.30)), float(os.environ.get('BRILLO', 0.75))   # vidrio de día: parte reflejada de frente y luz del cielo reflejado
 acota = lambda x: max(0.0, min(1.0, x))
 def paso(a, b, x): u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 def suave(t, a, b): u = acota((t - a) / (b - a)); return u ** 3 * (u * (u * 6 - 15) + 10)

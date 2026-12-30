@@ -77,33 +77,63 @@ const SERVICIOS = [
   ['Estructuras metálicas', ['Naves industriales y puentes grúa', 'Tolvas, silos y tanques', 'Tuberías de acero al carbono e inoxidable', 'Ingeniería básica y de detalle']],
   ['Obras viales', ['Rehabilitación de carreteras', 'Pavimentos rígidos y flexibles', 'Pistas, veredas y habilitación urbana', 'Pruebas de densidad de campo']],
 ]
-/* Cada servicio abre sus actividades y reproduce su maqueta una vez; al terminar queda la obra hecha */
-const lamina = $('#lamina'), oficios = $('#oficios'), maquetas = []
+/* Los siete servicios están siempre a la vista: al tocar uno cambian la maqueta y su ficha, sin mover la página */
+const CORTOS = ['Topografía', 'Demolición', 'Tierras', 'Taludes', 'Edificación', 'Metálicas', 'Vías']
+/* Rótulos de la lámina: texto, punto señalado y lugar del texto, en % del cuadro; «d» alinea el texto a la derecha */
+const ROTULOS = [
+  [['Estación total', 28, 45, 5, 14], ['Curvas de nivel', 76, 45, 96, 12, 'd'], ['Puntos de control', 68, 60, 84, 93, 'd']],
+  [['Muros por demoler', 35, 36, 5, 14], ['Excavadora', 69, 55, 96, 14, 'd'], ['Desmonte', 40, 62, 5, 94]],
+  [['Banquetas', 40, 34, 5, 12], ['Carguío a volquete', 61, 57, 96, 12, 'd'], ['Estratos del terreno', 28, 78, 5, 95]],
+  [['Concreto proyectado', 45, 36, 5, 12], ['Anclajes', 80, 55, 96, 12, 'd'], ['Pie de talud', 49, 70, 5, 94]],
+  [['Losa en ejecución', 58, 24, 96, 12, 'd'], ['Muros de ladrillo', 62, 58, 96, 40, 'd'], ['Zapatas', 55, 82, 84, 95, 'd']],
+  [['Tijerales', 27, 38, 5, 12], ['Cobertura metálica', 68, 26, 96, 10, 'd'], ['Zapatas', 12, 71, 5, 95]],
+  [['Vereda', 37, 36, 5, 12], ['Carpeta asfáltica', 72, 28, 84, 95, 'd'], ['Base granular', 27, 72, 5, 95]],
+]
+const lamina = $('#lamina'), fichas = $('#fichas'), maquetas = []
 let actual = -1, aLaVista = false
-oficios.innerHTML = SERVICIOS.map(([n, l], i) => `<li><h3><button type="button" aria-expanded="false" aria-controls="of${i}"><span>${i + 1}</span>${n}</button></h3><div class="hace" id="of${i}"><ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul></div></li>`).join('')
-const filas = [...oficios.children], botones = filas.map((f) => $('button', f))
+fichas.innerHTML = SERVICIOS.map(([n, l], i) => `<div class="ficha" id="ficha${i}" role="tabpanel" aria-labelledby="tipo${i}"><h3>${n}</h3><ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul><a class="boton" target="_blank" rel="noopener" href="${wa(`Hola, CASMEL. Quiero cotizar el servicio de ${n.toLowerCase()}.`)}"><svg aria-hidden="true"><use href="#i-wa"/></svg>Cotizar este servicio</a></div>`).join('')
+lamina.innerHTML = ROTULOS.map((r) => `<div class="rotulos" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${r.map(([, x, y, a, b]) => `<path d="M${a} ${b}L${x} ${y}"/>`).join('')}</svg>${r.map(([t, x, y, a, b, d]) => `<i style="left:${x}%;top:${y}%"></i><b class="${d || ''}" style="${d ? `right:${100 - a}%` : `left:${a}%`};top:${b}%">${t}</b>`).join('')}</div>`).join('')
+const rotulos = [...lamina.children]
 function maqueta(i) {
   if (maquetas[i]) return maquetas[i]
   const v = document.createElement('video')
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = `servicios/${i + 1}.mp4`; v.setAttribute('aria-hidden', 'true')
   if (calma) v.poster = `servicios/${i + 1}.jpg`
-  lamina.append(v)
+  // los rótulos aparecen cuando la obra ya está hecha; el avance corre bajo el servicio abierto
+  const marca = () => { const f = v.duration ? v.currentTime / v.duration : 0; tipos[i].style.setProperty('--av', f); rotulos[i].classList.toggle('si', i === actual && (calma || f > 0.93)) }
+  v.addEventListener('timeupdate', marca); v.addEventListener('seeked', marca); if (calma) marca()
+  lamina.prepend(v)
   return (maquetas[i] = v)
 }
 function correr() { const v = maqueta(actual); v.currentTime = 0; v.play().catch(() => {}) }
-function elegirServicio(i) {
-  filas.forEach((f, k) => { f.classList.toggle('abierta', k === i); botones[k].setAttribute('aria-expanded', k === i); $('.hace', f).inert = k !== i })
-  lamina.setAttribute('aria-label', `Animación: ${SERVICIOS[i][0].toLowerCase()}`)
+const elegirServicio = pestanas($('#tipos'), CORTOS.map((n, i) => `<img src="servicios/${i + 1}-mini.webp" alt="" width="72" height="52"><span>${n}</span>`), (i, usuario) => {
+  if (i === actual) { if (usuario) correr(); return }
   actual = i
+  ;[...fichas.children].forEach((f, k) => { f.classList.toggle('si', k === i); f.inert = k !== i })
+  lamina.setAttribute('aria-label', `Animación: ${SERVICIOS[i][0].toLowerCase()}`)
+  if (!usuario && !aLaVista) return
   maqueta(i)
-  maquetas.forEach((v, k) => { v.classList.toggle('si', k === i); if (k !== i) v.pause() })
-  if (aLaVista && !calma) correr()
-}
-botones.forEach((b, i) => b.addEventListener('click', () => elegirServicio(i)))
+  maquetas.forEach((v, k) => { v.classList.toggle('si', k === i); if (k !== i) { v.pause(); rotulos[k].classList.remove('si') } })
+  if (calma) rotulos[i].classList.add('si'); else correr()
+})
+const tipos = [...$('#tipos').children]
+tipos.forEach((t, i) => { t.id = `tipo${i}`; t.setAttribute('aria-controls', `ficha${i}`) })
+elegirServicio(0)
+const pasar = (d) => elegirServicio((actual + d + SERVICIOS.length) % SERVICIOS.length, true)
+$('#sigue').addEventListener('click', () => pasar(1))
+// en celular también se pasa deslizando el dedo sobre la maqueta
+let toque = null
+lamina.addEventListener('touchstart', (e) => { toque = e.touches.length === 1 ? e.touches[0] : null }, { passive: true })
+lamina.addEventListener('touchend', (e) => {
+  if (!toque) return
+  const x = e.changedTouches[0].clientX - toque.clientX, y = e.changedTouches[0].clientY - toque.clientY
+  toque = null
+  if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) pasar(x < 0 ? 1 : -1)
+})
 $('#repetir').addEventListener('click', correr)
-// los videos se piden al acercarse a la sección; la primera maqueta arranca cuando se ve
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); elegirServicio(0) } }, { rootMargin: '600px' }).observe(lamina)
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); aLaVista = true; if (actual < 0) elegirServicio(0); else if (!calma) correr(); SERVICIOS.forEach((_, i) => maqueta(i)) } }, { threshold: 0.45 }).observe(lamina)
+// la primera maqueta se pide al acercarse a la sección; las demás, cuando ya se ve
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); maqueta(actual).classList.add('si') } }, { rootMargin: '600px' }).observe(lamina)
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); aLaVista = true; maqueta(actual).classList.add('si'); if (!calma && !maquetas[actual].currentTime) correr(); SERVICIOS.forEach((_, i) => maqueta(i)) } }, { threshold: 0.45 }).observe(lamina)
 alBajar()
 $('#que').innerHTML = SERVICIOS.map(([n]) => `<option>${n}</option>`).join('') + '<option>Un mercado o galería completa</option>'
 $('#que').value = 'Un mercado o galería completa'

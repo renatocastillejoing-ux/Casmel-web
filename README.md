@@ -40,15 +40,17 @@ python convertir.py
 
 ## Portada
 
-`realismo.py` parte de `obra.blend` y le pone cerros, campo, plantas y nubes. Los modelos de plantas son de Poly Haven (CC0) y se bajan aparte.
+La cámara está fija y de frente. `construccion.py` arma la obra pieza por pieza (columnas, losas, paneles, ventanas, triángulos y letras) y `estructura.py` define el edificio terminado. Son 480 cuadros por formato: 288 de construcción, que corren a 36 por segundo (8 s), y 192 del bucle, a 24 (8 s).
 
 ```
 cd blender
-node modelos.mjs
-python cerros.py
-MOTOR=eevee blender -b obra.blend -P realismo.py -- 1440 810 24 salida/port_h $(seq -f %04g 0 419)
-bash montar_portada.sh h salida/port_h
+node modelos.mjs      # una vez: plantas y texturas de Poly Haven (CC0)
+python cerros.py      # una vez: los cerros
+bash portada.sh v     # celular: render completo, retomable, y videos
+bash portada.sh h     # pantalla ancha
 ```
+
+Para cambiar solo la velocidad de la construcción basta con editar `-framerate 36` en `montar_portada.sh` y volver a armar con `bash montar_portada.sh v salida/fin_v` (y `h`); no hace falta renderizar. Las plantas se renderizan una sola vez y `plantas.py` las une a cada cuadro. No conviene lanzar dos renders a la vez.
 
 ## Animaciones de servicios
 

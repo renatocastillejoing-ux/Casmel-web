@@ -6,9 +6,9 @@ import bpy, os, sys, math, random
 import numpy as np
 from mathutils import Vector, noise
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
-import obra
+import obra, estructura, construccion
 from obra import N, EDIF, paso, original, fbm
-FPS, T0, BUCLE = 24, 9.5, 8.0
+FPS, T0, BUCLE = 24, 12.0, 8.0; OBRA = None
 VIENTO = []                                # (objeto, amplitud, fase, giro)
 def imagen(n, archivo, esc, pos, datos=False, giro=0.0):
     im = bpy.data.images.load(os.path.join(AQUI, 'texturas', archivo), check_existing=True)
@@ -44,7 +44,9 @@ def malla(nombre, X, D, H, mat, extra=None):
 def suelo_z(x, d):
     # el campo delante de la vereda: lo que ya había, con pequeñas ondulaciones
     b = np.minimum(original(x, d) - 0.03, 0.02); return b + 0.05 + (0.34 * (fbm(x * 0.16, d * 0.16, 4, 61) - 0.42) + 0.07 * (fbm(x * 1.3, d * 1.3, 3, 62) - 0.45)) * (1 - paso(314, 320, d)) - 0.10 * paso(316, 320.5, d)
+PLANTAS = os.environ.get('PLANTAS', '1') != '0'   # 0: sin vegetación; portada.sh la pone aparte, porque la cámara es fija
 def modelo(id, elige):
+    if not PLANTAS: return []
     f = os.path.join(AQUI, 'modelos', id, id + '.blend')
     if not os.path.exists(f): return []
     with bpy.data.libraries.load(f, link=False) as (a, b): b.objects = [x for x in a.objects if elige(x)]
@@ -67,7 +69,7 @@ def arbol_ligero():
     with bpy.data.libraries.load(f, link=False) as (a, b): b.meshes = a.meshes
     return list(b.meshes)
 def camino():
-    return [obra.cam_heroe(t)[0][:2] for t in np.linspace(0, 9.5, 60)]
+    return [obra.cam_heroe(T0)[0][:2]]
 def siembra(col, mallas, n, esc, sem, ruta, zona=(-105, 100, 273, 319.5), libre=0.6, grumo=None, viento=0.0, hunde=0.02, cerca=0.0):
     if not mallas: print('FALTA modelo'); return
     rg = random.Random(sem); k = i = 0
@@ -83,7 +85,7 @@ def nubes():
     a = n.ru(p, 0.42, 9, 0.60, 0.5); m = n('MapRange', {0: a, 1: 0.50, 2: 0.74}, interpolation_type='SMOOTHSTEP').outputs[0]; m = n.m('MULTIPLY', m, n('MapRange', {0: v.outputs[2], 1: 0.02, 2: 0.16}).outputs[0]); x = n.mix(n.m('MULTIPLY', m, 0.72), ci.outputs[0], (6.6, 6.8, 7.1))
     for d in des: t.links.new(x, d)
 def mejorar():
-    B = bpy.data; fuera = ('cerros', 'matas', 'rocas'); hay = os.path.exists(os.path.join(AQUI, 'modelos', 'jacaranda_tree', 'jacaranda_tree.blend'))
+    B = bpy.data; fuera = ('cerros', 'matas', 'rocas'); hay = os.path.exists(os.path.join(AQUI, 'modelos', 'jacaranda_tree', 'jacaranda_tree.blend')) or not PLANTAS
     sitios = [(o.location.copy(), o.scale.x) for o in B.objects if o.name.split('.')[0] == 'arboles' and o.location.y > 270]
     B.batch_remove([o for o in B.objects if o.name.split('.')[0] in fuera + (('arboles',) if hay else ())])
     z = np.load(os.path.join(AQUI, 'datos', 'cerros.npz')); H = z['H'] / 50.0 * 0.64; X, D = np.meshgrid(z['x0'] + np.arange(H.shape[1]) * float(z['paso']), z['d0'] + np.arange(H.shape[0]) * float(z['paso'])); malla('cerros', X, D, H - 2, mat_cerro(), ('flujo', z['F'] / 255.0))
@@ -95,7 +97,7 @@ def mejorar():
     pasto = lambda x: 'LOD1' in x and ('large' in x or 'medium' in x or 'big' in x) or ('bermuda' in x and ('large' in x or 'seedling' in x or 'medium' in x))
     siembra(C['pastos'], modelo('grass_medium_01', pasto), 5200, (1.0, 2.0), 11, ru, libre=0.2, grumo=(0.13, 0.46), viento=0.06, cerca=.8); siembra(C['pastos'], modelo('grass_bermuda_01', pasto), 3500, (1.2, 2.4), 12, ru, libre=0.2, grumo=(0.2, 0.44), viento=0.06, cerca=1.2)
     siembra(C['piedras'], modelo('namaqualand_stones_01', lambda x: x.endswith('LOD2')), 3000, (0.5, 2.6), 14, ru, libre=0.2, hunde=0.015, cerca=.9); siembra(C['piedras'], modelo('namaqualand_boulder_03', lambda x: x.endswith('LOD2')), 26, (0.12, 0.42), 15, ru, libre=4, hunde=0.35)
-    ja = arbol_ligero()
+    ja = arbol_ligero() if PLANTAS else []
     if ja:
         alto = 19.5; rg = random.Random(3)
         for p, e in sitios:
@@ -108,16 +110,16 @@ def mejorar():
     aclara('wild_rooibos', 2.6, 0.85); aclara('searsia', 1.15, 0.8); aclara('grass_', 1.5, 0.75); aclara('jacaranda_tree_leaves', 3.2, 0.85); aclara('jacaranda_tree_branches', 1.5, 0.8)
     nubes(); print('MEJORADO', {k: len(c.objects) for k, c in C.items()})
 def cuadro(e, nombre):
-    t = int(nombre) / FPS; vivo = t > T0; f = 2 * math.pi * (t - T0) / BUCLE if vivo else 0.0; tt = min(t, T0); r = bpy.context.scene.render; c = obra.cam_heroe(tt); vaiven = (1 - math.cos(f)) / 2 if vivo else 0.0
-    if vivo: p, m, *q = c; c = ((p[0] + 2.2 * vaiven, p[1], p[2] + 0.25 * vaiven), m, *q)
-    e.pon(tt, 0, 1.0, obra.celular(c, 0) if r.resolution_y > r.resolution_x else c)
-    P = obra.entre(obra.MOV['portada'], tt / 0.05)
+    t = int(nombre) / FPS; vivo = t > T0; f = 2 * math.pi * (t - T0) / BUCLE if vivo else 0.0; r = bpy.context.scene.render; c = obra.cam_heroe(T0); vaiven = (1 - math.cos(f)) / 2 if vivo else 0.0
+    # la cámara no se mueve: de frente, en el encuadre del edificio terminado; lo que se mueve es la obra
+    e.pon(9.5, 0, 1.0, obra.celular(c, 0) if r.resolution_y > r.resolution_x else c)
+    P = obra.entre(obra.MOV['portada'], 9.5 / 0.05); global OBRA
+    if OBRA is None: OBRA = construccion.Obra()
+    OBRA.pon(t); P['g1'] += OBRA.grua(t)
     for k, a in (('g1', 0.30), ('g2', -0.24)): g = e.de('P', k); j = [x for x in g.children if x.type == 'EMPTY' or x.children] or list(g.children)[1:]; j[0].rotation_euler = (0, 0, P[k] + a * vaiven)
-    if not vivo and VIENTO and VIENTO[0][0].get('quieto'): f = None   # mientras se construye, la cámara se mueve y el viento no se nota
-    for o, a, fa, g in VIENTO if f is not None else (): s = a * (0.7 * math.sin(4 * f + fa) + 0.3 * math.sin(9 * f + fa * 2.3) + 0.35); o.rotation_euler = (s * math.sin(g) * 0.3, s, g)
-    if VIENTO: VIENTO[0][0]['quieto'] = not vivo
-    f = f if vivo else 2 * math.pi * (t - T0) / BUCLE
+    f = 2 * math.pi * (t - T0) / BUCLE   # el viento y las nubes siguen de largo entre la construcción y el bucle
+    for o, a, fa, g in VIENTO: s = a * (0.7 * math.sin(4 * f + fa) + 0.3 * math.sin(9 * f + fa * 2.3) + 0.35); o.rotation_euler = (s * math.sin(g) * 0.3, s, g)
     n = bpy.context.scene.world.node_tree.nodes['nubes']; n.inputs[0].default_value = 0.10 * math.cos(f); n.inputs[1].default_value = 0.10 * math.sin(f)
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; vd = obra.vidrio_de_dia; obra.vidrio_de_dia = lambda: (vd(), mejorar()); obra.cuadro = cuadro; obra.nombre_de = str
+    a = sys.argv[sys.argv.index('--') + 1:]; vd = obra.vidrio_de_dia; obra.vidrio_de_dia = lambda: (vd(), mejorar(), estructura.afina()); obra.cuadro = cuadro; obra.nombre_de = str
     obra.render(int(a[0]), int(a[1]), int(a[2]), a[3] if os.path.isabs(a[3]) else os.path.join(AQUI, a[3]), a[4:])

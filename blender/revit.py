@@ -74,7 +74,8 @@ def main(a):
             q = of + min(0.999, (k + 0.5) / por); t0 = time.time()
             sc.world = cielo_ok; e.pon(9.6, q, 1.0, ((0, -50, 10), (0, 0, 0), 0.3, 0.5, 0.5)); sc.world = w
             for o in quita: o.hide_render = True
-            for o in grua + (obra.familia(e.de('C', 'exD')) if of != 1 else []): o.hide_render = True
+            for o in grua: o.hide_render = True
+            for o in obra.familia(e.de('C', 'exD')): o.hide_render = of != 1   # la excavadora de demolición solo sale en la suya
             av = obra.entre(obra.MOV['corte'], q / 0.02)['av']; tr = lambda x, a, b: float(obra.paso(a, b, x)); costado(x1 - 0.02 if giro > 0 else x0 + 0.02, giro < 0, (tr(av[2], .02, .95), tr(av[3], 0, .3), tr(av[6], 0, .15)), fon, z0, bpy.data.materials['M cara#ffffff'])
             g, s = math.radians(giro), math.radians(sube); dr = Vector((math.sin(g) * math.cos(s), -math.cos(g) * math.cos(s), math.sin(s)))
             # encuadre: la caja completa, centrada y con aire
@@ -87,4 +88,4 @@ def main(a):
                 ev.taa_render_samples = 8 if p else 16; r.film_transparent = not p
                 r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB' if p else 'RGBA'; r.filepath = f + ('_l.png' if p else '_c.png'); bpy.ops.render.render(write_still=True)
             print('CUADRO', of + 1, k, round(time.time() - t0, 1), 's', flush=True)
-main(sys.argv[sys.argv.index('--') + 1:])
+if __name__ == '__main__': main(sys.argv[sys.argv.index('--') + 1:])
