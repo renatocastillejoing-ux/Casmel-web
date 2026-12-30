@@ -68,3 +68,7 @@ La página lleva `noindex` hasta que CASMEL la apruebe.
 ## Servicios fotorrealistas (alternativa)
 
 `servicios.py`, `s.sh`, `servicios.sh` y `servicios_video.py` generan otra versión de las siete animaciones, con acabado fotorrealista. La web usa las de `revit.py`. Ojo: `servicios_video.py` escribe en `web/servicios/` y reemplazaría las actuales.
+
+## Publicación
+
+Cada cambio en `main` se publica solo en https://casmel.vitrinaweb.pe con Cloudflare (`wrangler.jsonc`).

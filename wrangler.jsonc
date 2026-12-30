@@ -1,0 +1,7 @@
+{
+  // Publicación en Cloudflare: solo la carpeta web/, sin compilar nada
+  "name": "casmel-web",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./web" },
+  "routes": [{ "pattern": "casmel.vitrinaweb.pe", "custom_domain": true }]
+}
