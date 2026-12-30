@@ -10,6 +10,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); DATOS = os.path.join(AQUI, 'd
 import maquinas
 EDIF = (-3.0, 400.0)                      # dónde se planta el edificio
 MOV = json.load(open(os.path.join(DATOS, 'movimientos.json')))
+SOLO_DIA = True                           # la portada no anochece (False: termina de noche con las ventanas encendidas)
 acota = lambda x: max(0.0, min(1.0, x))
 def paso(a, b, x): u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 def suave(t, a, b): u = acota((t - a) / (b - a)); return u ** 3 * (u * (u * 6 - 15) + 10)
@@ -354,6 +355,7 @@ class Estado:
         s.clave = k; c = s.su.copy(); x, d = c[:, 0].astype(float), c[:, 1].astype(float); c[:, 2] = altura(x, d, e3, e4, e7); m = bpy.data.objects['suelo'].data; m.vertices.foreach_set('co', c.ravel()); m.update()
         c = s.ca.copy(); x = c[:, 0].astype(float); h = altura(x, x * 0, e3, e4, e7); o = original(x, x * 0); c[:, 2] = h + (BASE - h) * s.frac; m = bpy.data.objects['cara'].data; m.vertices.foreach_set('co', c.ravel()); m.attributes['prof'].data.foreach_set('value', ((o - c[:, 2]) * np.where(o > 1, 14 / (14 + o * 0.55), 1)).astype(np.float32)); m.update()
     def pon(s, t, q, dia, cam):
+        if SOLO_DIA: dia = 1.0
         P = entre(MOV['portada'], t / 0.05); C = entre(MOV['corte'], q / 0.02); av = C['av']; tr = lambda x, a, b: float(paso(a, b, x))
         val = {'E': None, 'P': P['P'], 'L': P['L'], 'D': C['D'], 'B': C['D'] + 0.9, 'T': C['T'], 'M': C['E'] - 3.5, 'V': C['V'], 'C': -21 + 36 * tr(av[0], 0.05, 0.85)}
         for n, k in s.cortes: n.outputs[0].default_value = val[k] if k != 'E' else 0
@@ -418,7 +420,7 @@ def tanda(salto):
         if p >= salto: r += [i for i in list(range(0, 401, p)) + [143, 400] if i not in r]
     return [str(i) for i in r]
 def render(a, b, muestras, carpeta, lista):
-    sc = bpy.context.scene; r = sc.render; r.engine = 'BLENDER_EEVEE_NEXT' if os.environ.get('MOTOR') == 'eevee' else 'CYCLES'; ev = sc.eevee; ev.taa_render_samples = muestras; ev.use_raytracing = True; ev.use_shadows = True; ev.shadow_ray_count = 1; ev.shadow_step_count = 6; ev.ray_tracing_options.resolution_scale = '4'; r.resolution_x, r.resolution_y, r.resolution_percentage = a, b, 100; cy = sc.cycles; cy.device = 'CPU'; cy.samples = muestras; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 6; cy.diffuse_bounces = 3; cy.glossy_bounces = 3; cy.transmission_bounces = 3; cy.transparent_max_bounces = 14; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False; r.use_persistent_data = True
+    sc = bpy.context.scene; r = sc.render; r.engine = ('BLENDER_EEVEE' if bpy.app.version[0] >= 5 else 'BLENDER_EEVEE_NEXT') if os.environ.get('MOTOR') == 'eevee' else 'CYCLES'; ev = sc.eevee; ev.taa_render_samples = muestras; ev.use_raytracing = True; ev.use_shadows = True; ev.shadow_ray_count = 1; ev.shadow_step_count = 6; ev.ray_tracing_options.resolution_scale = '4'; r.resolution_x, r.resolution_y, r.resolution_percentage = a, b, 100; cy = sc.cycles; cy.device = 'CPU'; cy.samples = muestras; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 6; cy.diffuse_bounces = 3; cy.glossy_bounces = 3; cy.transmission_bounces = 3; cy.transparent_max_bounces = 14; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False; r.use_persistent_data = True
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 95; os.makedirs(carpeta, exist_ok=True); e = Estado()
     for m in bpy.data.materials:
         if m.use_nodes and m.node_tree.nodes.get('corte'): m['obra'] = 'C'
