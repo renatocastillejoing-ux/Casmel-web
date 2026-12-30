@@ -4,47 +4,42 @@ const TEL = '51960642013'
 const wa = (t) => `https://wa.me/${TEL}?text=${encodeURIComponent(t)}`
 document.querySelectorAll('[data-wa]').forEach((a) => { a.href = wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener' })
 
-/* ---------- Un solo recorrido renderizado en Blender: el edificio se construye, la cámara se aleja y recorre los siete oficios.
-   El scroll elige el cuadro. Con movimiento reducido quedan imágenes fijas */
-const pausa = $('#pausa'), escena = $('#escena'), portada = $('#inicio'), servicios = $('#servicios'), cierre = $('#cotizar'), flota = $('#flota')
-const TRAMOS = { total: 401, intro: 143, oficio: 192, porOficio: 26, fps: 15 }
-let cinta = null, quieta = false, pide = 0, enCierre = false
+/* ---------- Portada: el edificio se construye una sola vez y luego la escena sigue viva (grúas, viento, nubes) en un bucle sin corte.
+   Con movimiento reducido o ahorro de datos queda la imagen del edificio terminado */
+const pausa = $('#pausa'), escena = $('#escena'), cierre = $('#cotizar'), flota = $('#flota')
 const vertical = () => innerWidth / innerHeight < 1.05
-const rampa = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u) }
-const PASO = () => (servicios.offsetHeight - innerHeight) / 7
-function alBajar() {
-  pide = 0
-  const y = scrollY, h = innerHeight, q = (y - servicios.offsetTop) / PASO(), fin = 1 - cierre.getBoundingClientRect().top / h
-  const alFinal = q > 7.9, c = alFinal ? 0 : rampa(y / h, 0.55, 0.95)
-  escena.style.setProperty('--c', c.toFixed(3))
-  portada.style.setProperty('--s', Math.min(1, y / h).toFixed(3))
-  servicios.style.setProperty('--f', (1 - rampa(q, 7.02, 7.4)).toFixed(3))
-  if (cinta) {
-    // detrás de la sección de obras, que tapa la pantalla, la cámara vuelve al edificio para el cierre
-    const p = alFinal ? TRAMOS.intro + 30 * (1 - rampa(fin, -0.7, 0.3)) : q < 0 ? TRAMOS.intro + (y / servicios.offsetTop) * (TRAMOS.oficio - TRAMOS.intro) : TRAMOS.oficio + q * TRAMOS.porOficio
-    if (alFinal !== enCierre) { enCierre = alFinal; cinta.saltar(p) } else cinta.ir(p)
-  } else if (calma) {
-    // un cuadro fijo por oficio, ya terminado
-    const i = y > h * 0.7 && !alFinal ? Math.round((TRAMOS.oficio + (Math.min(6, Math.max(0, Math.floor(q))) + 0.65) * TRAMOS.porOficio) / 8) * 8 : TRAMOS.intro
-    if (escena.dataset.cuadro !== i + '' + vertical()) { escena.dataset.cuadro = i + '' + vertical(); escena.style.backgroundImage = `url(cuadros/${vertical() ? 'v' : 'h'}/${String(i).padStart(4, '0')}.webp)` }
-  }
-  alAvanzar(Math.min(6.999, Math.max(0, q)))
-  flota.classList.toggle('si', y > h * 0.8 && fin < 0.25)
+let modo = vertical(), intro = null, bucle = null, terminada = false, quieta = false, aLaVistaPortada = true, pide = 0
+const video = (tipo) => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = `portada/${modo ? 'v' : 'h'}-${tipo}.mp4`; escena.append(v); return v }
+const fija = () => { escena.style.backgroundImage = `url(img/portada-${vertical() ? 'v' : 'h'}.jpg)` }
+const seguir = () => { const v = terminada ? bucle : intro; if (!v) return; if (quieta || !aLaVistaPortada) v.pause(); else v.play().catch(fija) }
+function montarPortada() {
+  escena.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); v.remove() })
+  intro = terminada ? null : video('intro'); bucle = video('bucle'); bucle.loop = true
+  if (terminada) fija()
+  // el último cuadro de la construcción queda debajo hasta que el bucle ya está corriendo
+  bucle.addEventListener('playing', () => bucle.classList.add('si'))
+  intro?.addEventListener('playing', () => { intro.classList.add('si'); pausa.hidden = false })
+  intro?.addEventListener('ended', () => { terminada = true; seguir() })
+  intro?.addEventListener('error', () => { fija(); terminada = true; seguir() })
+  seguir()
 }
-const mover = () => { pide ||= requestAnimationFrame(alBajar) }
-
-if (!calma) import('./secuencia.js').then(({ crearSecuencia }) => {
-  let modo = vertical()
-  const crear = () => crearSecuencia($('#cine'), { base: `cuadros/${modo ? 'v' : 'h'}`, tramos: TRAMOS, salto: modo || navigator.connection?.saveData ? 2 : 1, desde: scrollY > innerHeight * 0.5, alListo: () => { escena.classList.add('viva'); pausa.hidden = false } })
-  cinta = window.casmel = crear(); mover()
-  addEventListener('resize', () => { if (vertical() !== modo) { modo = vertical(); cinta.cerrar(); cinta = window.casmel = crear(); cinta.pausar(quieta); mover() } })
+if (calma || navigator.connection?.saveData) { fija(); addEventListener('resize', fija) }
+else {
+  montarPortada()
+  addEventListener('resize', () => { if (vertical() !== modo) { modo = vertical(); montarPortada() } })
+  new IntersectionObserver(([e]) => { aLaVistaPortada = e.isIntersecting; seguir() }).observe(escena)
   pausa.addEventListener('click', () => {
-    quieta = !quieta; cinta.pausar(quieta)
+    quieta = !quieta; seguir()
     pausa.setAttribute('aria-pressed', quieta)
     $('span', pausa).textContent = quieta ? 'Seguir animación' : 'Pausar animación'
     $('use', pausa).setAttribute('href', quieta ? '#i-play' : '#i-pausa')
   })
-}).catch((err) => console.warn('Sin secuencia: quedan las imágenes fijas.', err))
+}
+function alBajar() {
+  pide = 0
+  flota.classList.toggle('si', scrollY > innerHeight * 0.8 && cierre.getBoundingClientRect().top > innerHeight * 0.75)
+}
+const mover = () => { pide ||= requestAnimationFrame(alBajar) }
 addEventListener('scroll', mover, { passive: true })
 addEventListener('resize', mover)
 
@@ -82,20 +77,33 @@ const SERVICIOS = [
   ['Estructuras metálicas', ['Naves industriales y puentes grúa', 'Tolvas, silos y tanques', 'Tuberías de acero al carbono e inoxidable', 'Ingeniería básica y de detalle']],
   ['Obras viales', ['Rehabilitación de carreteras', 'Pavimentos rígidos y flexibles', 'Pistas, veredas y habilitación urbana', 'Pruebas de densidad de campo']],
 ]
-const detalle = $('#detalle')
-let actual = -1
-const elegirServicio = pestanas($('#lista'), SERVICIOS.map(([n], i) => `<span>${i + 1}</span>${n}`), (i, usuario) => {
-  if (usuario) return scrollTo({ top: servicios.offsetTop + PASO() * (i + 0.62), behavior: calma ? 'instant' : 'smooth' })
-  detalle.innerHTML = `<h3>${SERVICIOS[i][0]}</h3><ul>${SERVICIOS[i][1].map((t) => `<li>${t}</li>`).join('')}</ul>`
-})
-const botones = [...document.querySelectorAll('#lista button')]
-// Cada tramo de scroll es un oficio; sus puntos se encienden conforme avanza el trabajo
-function alAvanzar(q) {
-  const i = Math.floor(q), f = q - i
-  if (i !== actual) { actual = i; elegirServicio(i) }
-  const li = detalle.querySelectorAll('li'); li.forEach((x, k) => x.classList.toggle('hecho', calma || f >= (k / li.length) * 0.6))
-  botones.forEach((b, k) => b.style.setProperty('--a', k < i ? 1 : k > i ? 0 : Math.min(1, f / 0.7).toFixed(3)))
+/* Cada servicio abre sus actividades y reproduce su maqueta una vez; al terminar queda la obra hecha */
+const lamina = $('#lamina'), oficios = $('#oficios'), maquetas = []
+let actual = -1, aLaVista = false
+oficios.innerHTML = SERVICIOS.map(([n, l], i) => `<li><h3><button type="button" aria-expanded="false" aria-controls="of${i}"><span>${i + 1}</span>${n}</button></h3><div class="hace" id="of${i}"><ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul></div></li>`).join('')
+const filas = [...oficios.children], botones = filas.map((f) => $('button', f))
+function maqueta(i) {
+  if (maquetas[i]) return maquetas[i]
+  const v = document.createElement('video')
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = `servicios/${i + 1}.mp4`; v.setAttribute('aria-hidden', 'true')
+  if (calma) v.poster = `servicios/${i + 1}.jpg`
+  lamina.append(v)
+  return (maquetas[i] = v)
 }
+function correr() { const v = maqueta(actual); v.currentTime = 0; v.play().catch(() => {}) }
+function elegirServicio(i) {
+  filas.forEach((f, k) => { f.classList.toggle('abierta', k === i); botones[k].setAttribute('aria-expanded', k === i); $('.hace', f).inert = k !== i })
+  lamina.setAttribute('aria-label', `Animación: ${SERVICIOS[i][0].toLowerCase()}`)
+  actual = i
+  maqueta(i)
+  maquetas.forEach((v, k) => { v.classList.toggle('si', k === i); if (k !== i) v.pause() })
+  if (aLaVista && !calma) correr()
+}
+botones.forEach((b, i) => b.addEventListener('click', () => elegirServicio(i)))
+$('#repetir').addEventListener('click', correr)
+// los videos se piden al acercarse a la sección; la primera maqueta arranca cuando se ve
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); elegirServicio(0) } }, { rootMargin: '600px' }).observe(lamina)
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); aLaVista = true; if (actual < 0) elegirServicio(0); else if (!calma) correr(); SERVICIOS.forEach((_, i) => maqueta(i)) } }, { threshold: 0.45 }).observe(lamina)
 alBajar()
 $('#que').innerHTML = SERVICIOS.map(([n]) => `<option>${n}</option>`).join('') + '<option>Un mercado o galería completa</option>'
 $('#que').value = 'Un mercado o galería completa'

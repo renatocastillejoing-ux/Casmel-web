@@ -11,6 +11,7 @@ import maquinas
 EDIF = (-3.0, 400.0)                      # dónde se planta el edificio
 MOV = json.load(open(os.path.join(DATOS, 'movimientos.json')))
 SOLO_DIA = True                           # la portada no anochece (False: termina de noche con las ventanas encendidas)
+REFLEJO, BRILLO = float(os.environ.get('REFLEJO', 0.42)), float(os.environ.get('BRILLO', 0.75))   # vidrio de día: parte reflejada de frente y luz del cielo reflejado
 acota = lambda x: max(0.0, min(1.0, x))
 def paso(a, b, x): u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 def suave(t, a, b): u = acota((t - a) / (b - a)); return u ** 3 * (u * (u * 6 - 15) + 10)
@@ -419,9 +420,30 @@ def tanda(salto):
     for p in (8, 4, 2, 1):
         if p >= salto: r += [i for i in list(range(0, 401, p)) + [143, 400] if i not in r]
     return [str(i) for i in r]
+def vidrio_de_dia():
+    # Vidrio de fachada con capa reflectante: devuelve el cielo que queda detrás de la cámara (degradado, nubes y cerros).
+    # Se calcula por dirección reflejada, así no tiene ruido y se mueve con la cámara. Cada paño va apenas girado, como en obra.
+    n = N(bpy.data.materials['Vidrio']); geo = n('NewGeometry'); P = geo.outputs['Position']; p = n('SeparateXYZ', {0: P})
+    pano = n('CombineXYZ', {0: n.m('FLOOR', n.m('DIVIDE', p.outputs[0], 1.62)), 1: n.m('FLOOR', n.m('DIVIDE', p.outputs[1], 1.62)), 2: n.m('FLOOR', n.m('DIVIDE', n.m('SUBTRACT', p.outputs[2], 0.3), 3.24))})
+    az = n('TexWhiteNoise', {0: pano}, noise_dimensions='3D').outputs['Color']
+    giro = n('VectorMath', {0: n('VectorMath', {0: az, 1: (0.5, 0.5, 0.5)}, operation='SUBTRACT').outputs[0], 3: 0.035}, operation='SCALE').outputs[0]
+    nor = n('VectorMath', {0: n('VectorMath', {0: geo.outputs['Normal'], 1: giro}, operation='ADD').outputs[0]}, operation='NORMALIZE').outputs[0]
+    ref = n('VectorMath', {0: n('VectorMath', {0: geo.outputs['Incoming'], 3: -1.0}, operation='SCALE').outputs[0], 1: nor}, operation='REFLECT').outputs[0]
+    r = n('SeparateXYZ', {0: ref}); alt = r.outputs[2]
+    cielo = n.rampa(n.m('MULTIPLY', alt, 2.0, clamp=True), (0.0, (0.60, 0.68, 0.74)), (0.22, (0.36, 0.53, 0.72)), (0.55, (0.17, 0.35, 0.60)), (1.0, (0.08, 0.20, 0.44)))
+    nube = n.ru(n('VectorMath', {0: ref, 1: (5.0, 5.0, 15.0)}, operation='MULTIPLY').outputs[0], 1.5, 6, 0.55, 0.3)
+    cielo = n.mix(n.m('MULTIPLY', n('MapRange', {0: nube, 1: 0.48, 2: 0.68}, interpolation_type='SMOOTHSTEP').outputs[0], 0.75), cielo, (0.80, 0.83, 0.86))
+    cerro = n.m('MULTIPLY_ADD', n.ru(n('CombineXYZ', {0: r.outputs[0]}), 9.0, 4, 0.5), 0.16, -0.035)
+    cielo = n.mix(n('MapRange', {0: n.m('SUBTRACT', cerro, alt), 1: -0.002, 2: 0.004}).outputs[0], cielo, (0.23, 0.215, 0.195))
+    fr = n.m('MULTIPLY_ADD', n('Fresnel', {'IOR': 1.5}), 0.65, REFLEJO, clamp=True)
+    sh = n('MixShader', {0: fr, 1: n('BsdfTransparent', {0: (0.50, 0.62, 0.68, 1)}), 2: n('Emission', {0: cielo, 1: BRILLO})})
+    va = n('Value'); va.name = 'corte'; va.label = 'P'
+    n('OutputMaterial', {'Surface': n('MixShader', {0: n.m('GREATER_THAN', p.outputs[2], va.outputs[0]), 1: sh, 2: n('BsdfTransparent')})})
 def render(a, b, muestras, carpeta, lista):
     sc = bpy.context.scene; r = sc.render; r.engine = ('BLENDER_EEVEE' if bpy.app.version[0] >= 5 else 'BLENDER_EEVEE_NEXT') if os.environ.get('MOTOR') == 'eevee' else 'CYCLES'; ev = sc.eevee; ev.taa_render_samples = muestras; ev.use_raytracing = True; ev.use_shadows = True; ev.shadow_ray_count = 1; ev.shadow_step_count = 6; ev.ray_tracing_options.resolution_scale = '4'; r.resolution_x, r.resolution_y, r.resolution_percentage = a, b, 100; cy = sc.cycles; cy.device = 'CPU'; cy.samples = muestras; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 6; cy.diffuse_bounces = 3; cy.glossy_bounces = 3; cy.transmission_bounces = 3; cy.transparent_max_bounces = 14; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False; r.use_persistent_data = True
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 95; os.makedirs(carpeta, exist_ok=True); e = Estado()
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 95; os.makedirs(carpeta, exist_ok=True)
+    if SOLO_DIA: vidrio_de_dia()
+    e = Estado()
     for m in bpy.data.materials:
         if m.use_nodes and m.node_tree.nodes.get('corte'): m['obra'] = 'C'
     for o in bpy.data.objects['EDIFICIO'].children_recursive:

@@ -10,3 +10,8 @@ node_modules/
 /blender/datos/*.glb
 /web-fuente/exportar/exportar.js
 __pycache__/
+# Modelos y texturas de Poly Haven (CC0): se bajan con node blender/modelos.mjs
+/blender/modelos/
+/blender/texturas/*
+!/blender/texturas/dry_ground_rocks_color.jpg
+!/blender/texturas/dry_ground_rocks_altura.jpg
