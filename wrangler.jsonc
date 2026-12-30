@@ -1,7 +1,8 @@
 {
-  // Publicación en Cloudflare: solo la carpeta web/, sin compilar nada
+  // Publicación en Cloudflare: la carpeta web/ sin compilar; los videos pasan por cloudflare/videos.js
   "name": "casmel-web",
+  "main": "cloudflare/videos.js",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": "./web" },
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/portada/*", "/servicios/*", "/obra.mp4"] },
   "routes": [{ "pattern": "casmel.vitrinaweb.pe", "custom_domain": true }]
 }
