@@ -1,12 +1,12 @@
 /* Reproduce los cuadros renderizados en Blender. Un solo riel para toda la página:
-   0..I  el edificio se construye (corre solo) · I..V  la cámara se aleja · V..F  los siete oficios, guiados por el scroll.
+   0..I  el edificio se construye (corre solo). Con un total mayor, `ir` avanza por los cuadros siguientes según el scroll.
    Carga primero cuadros salteados para que siempre haya algo que mostrar y luego completa los intermedios. */
 export function crearSecuencia(lienzo, { base, tramos, alListo, salto = 1, desde = false }) {
   const g = lienzo.getContext('2d', { alpha: false }), n = tramos.total, img = new Array(n).fill(null), pedidos = new Set()
   const mando = new AbortController(), op = { signal: mando.signal }
   // en celular o con ahorro de datos se descarga un cuadro de cada dos
   if (salto > 1) for (let i = 0; i < n; i++) if (i % salto && i !== tramos.intro && i !== n - 1) pedidos.add(i)
-  let pos = desde ? tramos.intro : 0, meta = pos, viva = false, parada = false, ultimo = -1, pide = 0, antes = 0, foco = 0, enVuelo = 0, visible = true, intro = !desde, lista = desde
+  let pos = desde ? tramos.intro : 0, meta = tramos.intro, viva = false, parada = false, ultimo = -1, pide = 0, antes = 0, foco = 0, enVuelo = 0, visible = true, intro = !desde, lista = desde
   const url = (i) => `${base}/${String(i).padStart(4, '0')}.webp`
   // Prioridad: lo cercano a donde está la persona, y dentro de eso los cuadros salteados
   const costo = (i) => Math.abs(i - foco) * (i < foco ? 1.6 : 1) + (i % 8 ? (i % 4 ? (i % 2 ? 90 : 60) : 30) : 0)

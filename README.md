@@ -64,3 +64,7 @@ bash montar_revit.sh salida/revit 24
 
 El brochure y los videos originales no están en este repositorio porque es público. Se guardan aparte.
 La página lleva `noindex` hasta que CASMEL la apruebe.
+
+## Servicios fotorrealistas (alternativa)
+
+`servicios.py`, `s.sh`, `servicios.sh` y `servicios_video.py` generan otra versión de las siete animaciones, con acabado fotorrealista. La web usa las de `revit.py`. Ojo: `servicios_video.py` escribe en `web/servicios/` y reemplazaría las actuales.
